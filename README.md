@@ -9,13 +9,13 @@ One copy is for one couple. There's no email and no sign-up: the first person se
 You need Docker.
 
 ```bash
-cp compose.example.yml compose.yml    # then change SETUP_CODE, SECRET_KEY and SITE_URL
+cp compose.example.yml compose.yml    # then change SECRET_KEY and SITE_URL
 mkdir data && sudo chown 1000:1000 data
 docker compose run --rm --build site python create_db.py
 docker compose up -d
 ```
 
-Open the site, type the setup code, and follow it from there.
+The third line prints a setup link. Once the site is running, open it and follow it from there. The link lasts 7 days, and running that line again gives you a new one.
 
 To use it away from home, put it behind something that does HTTPS, and set `SITE_URL` to the `https://` address.
 

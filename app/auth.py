@@ -19,7 +19,9 @@ UNKNOWN_PERSON_HASH = generate_password_hash(secrets.token_urlsafe())
 def require_login():
     people = {p["id"]: p for p in g.db.execute("SELECT * FROM people")}
     if not people:
-        return None if request.endpoint in ("auth.setup", "favicon") else redirect("/setup")
+        if request.endpoint in ("auth.setup", "favicon"):
+            return None
+        return render_template("not_started.html")
     person = people.get(session.get("person"))
     if person and session.get("version") == person["session_version"]:
         g.person, g.other = person, people.get(3 - person["id"])
@@ -55,6 +57,10 @@ def live_link(token: str, kind: str) -> sqlite3.Row:
     return row or abort(404)
 
 
+def both_joined() -> bool:
+    return g.db.execute("SELECT count(*) FROM people").fetchone()[0] == 2
+
+
 def read_name() -> str:
     name = request.form.get("name", "").strip()
     if not 1 <= len(name) <= 30:
@@ -79,22 +85,13 @@ def save_setting(key: str, value) -> None:
         g.db.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, str(value)))
 
 
-@bp.route("/setup", methods=["GET", "POST"])
-def setup():
+@bp.route("/setup/<token>", methods=["GET", "POST"])
+def setup(token: str):
     if g.db.execute("SELECT 1 FROM people").fetchone():
         return redirect("/")
-    if request.method == "GET":
+    live_link(token, "invite")
+    if request.method != "POST":
         return render_template("setup.html", next_year=time.localtime().tm_year + 1)
-    if float(setting("setup_locked_until", "0")) > time.time():
-        raise UserError("Too many wrong codes. Try again in 15 minutes.")
-    if not config.SETUP_CODE or not secrets.compare_digest(
-        request.form.get("code", "").encode(), config.SETUP_CODE.encode()
-    ):
-        fails = int(setting("setup_fails", "0")) + 1
-        save_setting("setup_fails", fails % MAX_FAILS)
-        if fails >= MAX_FAILS:
-            save_setting("setup_locked_until", time.time() + LOCK_SECONDS)
-        raise UserError("That's not the setup code. It's in the server's settings.")
     year = request.form.get("year", "")
     if not (year.isascii() and year.isdigit() and len(year) == 4):
         raise UserError("The year needs four digits.")
@@ -125,9 +122,11 @@ def invite():
 
 @bp.route("/join/<token>", methods=["GET", "POST"])
 def join(token: str):
+    if both_joined():
+        return redirect("/")
     live_link(token, "invite")
     host = g.db.execute("SELECT name FROM people WHERE id = 1").fetchone()["name"]
-    if request.method == "GET":
+    if request.method != "POST":
         return render_template("join.html", host=host)
     name, password_hash = read_name(), read_password()
     if name.casefold() == host.casefold():
@@ -143,8 +142,8 @@ def join(token: str):
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "GET":
-        return render_template("login.html", wrong=False)
+    if request.method != "POST":
+        return render_template("login.html", wrong=False, both_joined=both_joined())
     name, password = request.form.get("name", "").strip(), request.form.get("password", "")
     person = g.db.execute("SELECT * FROM people WHERE name = ?", (name,)).fetchone()
     if person is None:
@@ -162,13 +161,13 @@ def login():
                 "UPDATE people SET fails = ?, locked_until = ? WHERE id = ?",
                 (fails % MAX_FAILS, locked_until, person["id"]),
             )
-    return render_template("login.html", wrong=True), 401
+    return render_template("login.html", wrong=True, both_joined=both_joined()), 401
 
 
 @bp.route("/reset/<token>", methods=["GET", "POST"])
 def reset(token: str):
     link = live_link(token, "reset")
-    if request.method == "GET":
+    if request.method != "POST":
         return render_template("reset.html")
     password_hash = read_password()
     with g.db:

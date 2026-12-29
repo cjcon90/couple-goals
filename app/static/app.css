@@ -56,6 +56,7 @@ textarea { resize: none; field-sizing: content; display: block; }
 select { font-size: 18px; }
 .entry { margin-top: 18px; min-height: 58px; }
 .link { border: 2px solid var(--ink); margin-bottom: 12px; flex: none; }
+h1 + .stack { margin-top: 24px; }
 .stack label { display: block; font-weight: 600; margin-bottom: 14px; }
 .stack input { display: block; width: 100%; margin-top: 6px; }
 .stack .btn { width: 100%; margin-top: 24px; }

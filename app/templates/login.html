@@ -8,4 +8,5 @@
   <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
   <button class="btn">Sign in</button>
 </form>
+{% if not both_joined %}<p class="note">First time here? Open the invite link you were sent.</p>{% endif %}
 {% endblock %}

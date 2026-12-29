@@ -1,10 +1,11 @@
 import re
+import runpy
 import time
 
 import pytest
 
 from app import config, create_app
-from tests.conftest import invite_path, join, set_up
+from tests.conftest import invite_path, join, set_up, setup_path
 
 
 def login(client, name="Alex", password="alex-password"):
@@ -19,32 +20,46 @@ def test_refuses_to_start_without_a_database(monkeypatch, tmp_path):
     assert not (tmp_path / "gone.db").exists()
 
 
-def test_a_new_install_opens_on_setup(app):
-    assert app.test_client().get("/").location == "/setup"
-
-
-def test_setup_needs_the_code(app, conn):
-    assert set_up(app.test_client(), code="guess").status_code == 400
+def test_nobody_can_start_without_the_setup_link(app, conn):
+    c = app.test_client()
+    assert "started this plan yet" in c.get("/").text
+    assert set_up(c, "/setup/guess").status_code == 404
     assert conn.execute("SELECT count(*) FROM people").fetchone()[0] == 0
 
 
-def test_setup_code_guessing_gets_locked(app):
-    c = app.test_client()
-    for _ in range(10):
-        set_up(c, code="guess")
-    assert "15 minutes" in set_up(c).text
+def test_create_db_prints_a_setup_link_until_someone_signs_up(app, capsys):
+    def link():
+        runpy.run_path("create_db.py")
+        return re.search(r"http://localhost(/setup/[\w-]+)", capsys.readouterr().out)[1]
+
+    old, new = link(), link()
+    assert set_up(app.test_client(), old).status_code == 404
+    assert set_up(app.test_client(), new).location == "/invite"
+    with pytest.raises(SystemExit, match="already started"):
+        link()
 
 
-def test_setup_happens_once(app, alex):
-    assert set_up(app.test_client(), name="Mallory").status_code == 302
+def test_setup_happens_once(app):
+    path = setup_path()
+    set_up(app.test_client(), path)
+    assert set_up(app.test_client(), path, "Mallory").location == "/login"
     assert login(app.test_client(), "Mallory").status_code == 401
 
 
 def test_invite_works_once(app, alex):
     path = invite_path(alex)
-    assert join(app.test_client(), path).status_code == 302
-    assert join(app.test_client(), path, "Mallory").status_code == 404
+    join(app.test_client(), path)
+    assert join(app.test_client(), path, "Mallory").location == "/"
+    assert login(app.test_client(), "Mallory").status_code == 401
     assert alex.get("/invite").location == "/"
+
+
+def test_old_links_still_lead_back_in(app, alex):
+    path = invite_path(alex)
+    sam = app.test_client()
+    join(sam, path)
+    assert "Your name" not in sam.get(path, follow_redirects=True).text
+    assert app.test_client().get(path, follow_redirects=True).request.path == "/login"
 
 
 def test_invite_expires_after_a_week(app, alex, monkeypatch):

@@ -5,6 +5,7 @@ import pytest
 from werkzeug.serving import make_server
 
 from app import config
+from tests.conftest import setup_path
 
 CHROMIUM = shutil.which("chromium")
 pytestmark = [
@@ -61,8 +62,9 @@ def tap(page, text):
 
 def set_up(page, name):
     page.goto("/")
+    look(page, "not started")
+    page.goto(setup_path())
     look(page, "setup")
-    page.locator("[name=code]").fill("open-sesame")
     page.locator("[name=name]").fill(name)
     page.locator("[name=password]").fill("alex-password")
     tap(page, "Start")

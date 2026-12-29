@@ -3,9 +3,8 @@
 {% block bg %}bg-1{% endblock %}
 {% block main %}
 <h1>Two people, one year</h1>
-<p class="lead">You go first. You'll get a link to send to the other person.</p>
+<p class="lead">You go first. On the next screen you'll get a link to send to the other person.</p>
 <form method="post" class="stack">
-  <label>Setup code<input name="code" required autocomplete="off" autocapitalize="none"></label>
   <label>Your name<input name="name" required maxlength="30" autocomplete="given-name"></label>
   <label>Pick a password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
   <label>Which year are you planning?<input name="year" required inputmode="numeric" pattern="[0-9]{4}" value="{{ next_year }}"></label>

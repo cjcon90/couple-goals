@@ -1,0 +1,22 @@
+@page { size: A4; margin: 0; }
+body { background: #e8ecee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet { width: 210mm; min-height: 296mm; margin: 0 auto; background: #fff; display: flex; flex-direction: column; font-size: 11pt; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 11mm 12mm 7mm; }
+h1 { font-size: 30pt; }
+h2 { font-size: 19pt; margin-bottom: 2mm; }
+h3 { font-size: 13pt; }
+small { font-size: 10pt; }
+section { padding: 7mm 12mm; }
+.ours { columns: 2; column-gap: 12mm; }
+.goal { break-inside: avoid; padding-block: 1.4mm; }
+.halves { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+.halves section:first-child { padding-right: 6mm; }
+.halves section:last-child { padding-left: 6mm; }
+.pips { padding: 2px 7px; }
+.pips i { width: 8px; height: 8px; border-width: 1.2px; }
+.pips b { font-size: 12pt; }
+.promise { margin-top: 1mm; padding: 1.6mm 3mm; }
+@media print { body { background: none; } }
+@media screen and (max-width: 800px) { .sheet { width: 100%; } .halves { display: block; } .halves section { padding-inline: 12mm !important; } .ours { columns: 1; } }
+.screen-only { display: flex; gap: 8px; }
+@media print { .screen-only { display: none; } }

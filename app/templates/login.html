@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block main %}
+<h1>Sign in</h1>
+{% if wrong %}<p class="lead" role="alert">That name and password don't match. After 10 wrong tries you'll have to wait 15 minutes.</p>{% endif %}
+<form method="post" class="stack">
+  <label>Your name<input name="name" required autocomplete="username" autocapitalize="words"></label>
+  <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+  <button class="btn">Sign in</button>
+</form>
+{% endblock %}

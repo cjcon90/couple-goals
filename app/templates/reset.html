@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}New password{% endblock %}
+{% block main %}
+<h1>Pick a new password</h1>
+<p class="lead">This signs you out everywhere else.</p>
+<form method="post" class="stack">
+  <label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+  <button class="btn">Save it</button>
+</form>
+{% endblock %}

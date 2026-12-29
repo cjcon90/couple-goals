@@ -1,0 +1,68 @@
+# The questions, in order. Edit them before anyone starts answering.
+#   key    never change it once there are answers
+#   who    what's picked to begin with: "me" or "together"
+#   help   true = not a goal. It's shown to the other person when they make promises.
+
+[[question]]
+key = "health"
+title = "Health"
+text = "What do you want to do for your health?"
+nudge = "Anything you keep saying you'll start?"
+who = "me"
+
+[[question]]
+key = "hobbies"
+title = "Hobbies"
+text = "What do you want more time for, or want to try?"
+nudge = "Being terrible at it is allowed."
+who = "me"
+
+[[question]]
+key = "learning"
+title = "Learning"
+text = "What do you want to learn, or get better at?"
+nudge = "A language, a skill, how to make one decent curry."
+who = "me"
+
+[[question]]
+key = "culture"
+title = "Culture"
+text = "What do you want to see, hear or read?"
+nudge = "Gigs, plays, books, films, that museum you keep walking past."
+who = "me"
+
+[[question]]
+key = "travel"
+title = "Travel"
+text = "Where do you want to go?"
+nudge = "Big trips, weekends, or somewhere an hour away."
+who = "together"
+
+[[question]]
+key = "home-money"
+title = "Home and money"
+text = "What should we sort out, fix or save for?"
+nudge = "Including the thing you've both stopped noticing."
+who = "together"
+
+[[question]]
+key = "us"
+title = "Us"
+text = "What should we do more often?"
+nudge = "Small things count."
+who = "together"
+
+[[question]]
+key = "personal"
+title = "Personal"
+text = "What would you be proudest of by December?"
+nudge = "Or what have you been putting off that would take one weekend?"
+who = "me"
+
+[[question]]
+key = "each-other"
+title = "Each other"
+text = "What could I do that would make your year easier?"
+nudge = "Be specific. This is your chance."
+who = "me"
+help = true

@@ -1,0 +1,13 @@
+services:
+  site:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SETUP_CODE: "change-me"      # typed once, by whoever sets it up
+      SECRET_KEY: "change-me-too"  # openssl rand -hex 32
+      SITE_URL: "http://localhost:8000"
+      DB_PATH: "/data/plan.db"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

@@ -2,7 +2,7 @@
 
 A small web app for two people planning a year together. You both answer the same questions without seeing each other's answers, then swap, say what you're in for, make each other a few promises, and end up with one plan.
 
-One copy is for one couple. There's no email and no sign-up: the first person sets it up and sends the other an invite code.
+One copy is for one couple. There's no email: the first person signs up and sends the other an invite code.
 
 ## Run it
 

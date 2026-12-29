@@ -1,49 +1,56 @@
 import re
-import runpy
 import time
+from pathlib import Path
 
 import pytest
 
 from app import config, create_app
-from tests.conftest import invite_path, join, set_up, setup_path
+from tests.conftest import invite_path, join, sign_up
 
 
 def login(client, name="Alex", password="alex-password"):
     return client.post("/login", data={"name": name, "password": password})
 
 
-def test_refuses_to_start_without_a_database(monkeypatch, tmp_path):
-    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "gone.db"))
-    monkeypatch.setattr(config, "SECRET_KEY", "test")
+def test_a_missing_database_never_becomes_an_empty_plan(app, alex):
+    create_app()
+    assert login(app.test_client()).status_code == 302, "restarting keeps the plan"
+    Path(config.DB_PATH).unlink()
     with pytest.raises(SystemExit):
         create_app()
-    assert not (tmp_path / "gone.db").exists()
+    assert not Path(config.DB_PATH).exists()
 
 
-def test_nobody_can_start_without_the_setup_link(app, conn):
+def test_the_first_visit_is_sign_up_and_then_sign_in(app):
     c = app.test_client()
-    assert "started this plan yet" in c.get("/").text
-    assert set_up(c, "/setup/guess").status_code == 404
-    assert conn.execute("SELECT count(*) FROM people").fetchone()[0] == 0
+    assert c.get("/").location == "/signup"
+    assert "/signup" in c.get("/login").text and "/login" in c.get("/signup").text
+    assert sign_up(app.test_client()).location == "/invite"
+    assert c.get("/").location == "/login"
 
 
-def test_create_db_prints_a_setup_link_until_someone_signs_up(app, capsys):
-    def link():
-        runpy.run_path("create_db.py")
-        return re.search(r"http://localhost(/setup/[\w-]+)", capsys.readouterr().out)[1]
-
-    old, new = link(), link()
-    assert set_up(app.test_client(), old).status_code == 404
-    assert set_up(app.test_client(), new).location == "/invite"
-    with pytest.raises(SystemExit, match="already started"):
-        link()
+def test_nobody_signs_up_second_without_the_code(app, alex, conn):
+    c = app.test_client()
+    sign_up(c, "Mallory")
+    assert join(c, "/join/ABCD-2345", "Mallory").status_code == 404
+    assert conn.execute("SELECT count(*) FROM people").fetchone()[0] == 1
 
 
-def test_setup_happens_once(app):
-    path = setup_path()
-    set_up(app.test_client(), path)
-    assert set_up(app.test_client(), path, "Mallory").location == "/login"
-    assert login(app.test_client(), "Mallory").status_code == 401
+def test_the_code_can_be_typed_any_old_way(app, alex):
+    path = invite_path(alex)
+    typed = path.removeprefix("/join/").replace("-", " ").lower()
+    c = app.test_client()
+    assert c.post("/signup", data={"code": f" {typed}"}).location == path
+    assert "Alex" in c.get(path).text
+    assert "Alex" not in c.get("/signup").text
+
+
+def test_a_phone_from_an_old_plan_isnt_signed_in_to_a_new_one(app, alex, conn):
+    with conn:
+        for table in ("links", "settings", "people"):
+            conn.execute(f"DELETE FROM {table}")
+    sign_up(app.test_client(), "Sam")
+    assert alex.get("/").location == "/login"
 
 
 def test_invite_works_once(app, alex):

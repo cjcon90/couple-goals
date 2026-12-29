@@ -1,3 +1,4 @@
+import re
 import secrets
 import sqlite3
 import time
@@ -12,23 +13,33 @@ bp = Blueprint("auth", __name__)
 
 MAX_FAILS = 10
 LOCK_SECONDS = 15 * 60
-OPEN_PAGES = {"auth.login", "auth.join", "auth.reset", "favicon"}
+SIGN_IN_PAGES = {"auth.signup", "auth.login", "auth.join"}
+OPEN_PAGES = SIGN_IN_PAGES | {"auth.reset", "favicon"}
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # none that look alike
 UNKNOWN_PERSON_HASH = generate_password_hash(secrets.token_urlsafe())
 
 
 def require_login():
     people = {p["id"]: p for p in g.db.execute("SELECT * FROM people")}
-    if not people:
-        if request.endpoint in ("auth.setup", "favicon"):
-            return None
-        return render_template("not_started.html")
     person = people.get(session.get("person"))
     if person and session.get("version") == person["session_version"]:
         g.person, g.other = person, people.get(3 - person["id"])
-        return None
+        return redirect("/") if request.endpoint in SIGN_IN_PAGES else None
     if request.path.startswith("/api/"):
         abort(401)
-    return None if request.endpoint in OPEN_PAGES else redirect("/login")
+    if request.endpoint in OPEN_PAGES:
+        return None
+    return redirect("/login" if people else "/signup")
+
+
+def add_person(person_id: int, name: str, password_hash: str) -> None:
+    # A random version, so phones signed in to last year's plan aren't signed in to this one.
+    with g.db:
+        g.db.execute("DELETE FROM links WHERE kind = 'invite'")
+        g.db.execute(
+            "INSERT INTO people (id, name, password_hash, session_version) VALUES (?, ?, ?, ?)",
+            (person_id, name, password_hash, secrets.randbelow(2**40)),
+        )
 
 
 def sign_in(person_id: int) -> None:
@@ -39,7 +50,10 @@ def sign_in(person_id: int) -> None:
 
 
 def new_link(db: sqlite3.Connection, kind: str, person_id: int | None, days: int) -> str:
-    token = secrets.token_urlsafe(24)
+    if kind == "invite":
+        token = tidy_code("".join(secrets.choice(CODE_LETTERS) for _ in range(8)))
+    else:
+        token = secrets.token_urlsafe(24)
     with db:
         db.execute("DELETE FROM links WHERE kind = ? AND person_id IS ?", (kind, person_id))
         db.execute(
@@ -49,16 +63,20 @@ def new_link(db: sqlite3.Connection, kind: str, person_id: int | None, days: int
     return token
 
 
-def live_link(token: str, kind: str) -> sqlite3.Row:
-    row = g.db.execute(
+def tidy_code(code: str) -> str:
+    letters = re.sub(r"[^A-Z0-9]", "", code.upper())
+    return f"{letters[:4]}-{letters[4:]}"
+
+
+def find_link(token: str, kind: str) -> sqlite3.Row | None:
+    return g.db.execute(
         "SELECT * FROM links WHERE token = ? AND kind = ? AND expires_at > ?",
         (token, kind, time.time()),
     ).fetchone()
-    return row or abort(404)
 
 
-def both_joined() -> bool:
-    return g.db.execute("SELECT count(*) FROM people").fetchone()[0] == 2
+def joined() -> int:
+    return g.db.execute("SELECT count(*) FROM people").fetchone()[0]
 
 
 def read_name() -> str:
@@ -85,21 +103,21 @@ def save_setting(key: str, value) -> None:
         g.db.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, str(value)))
 
 
-@bp.route("/setup/<token>", methods=["GET", "POST"])
-def setup(token: str):
-    if g.db.execute("SELECT 1 FROM people").fetchone():
+@bp.route("/signup", methods=["GET", "POST"])
+def signup():
+    if joined() == 2:
         return redirect("/")
-    live_link(token, "invite")
+    if joined() == 1:
+        if request.method == "POST":
+            return redirect(f"/join/{tidy_code(request.form.get('code', ''))}")
+        return render_template("code.html")
     if request.method != "POST":
-        return render_template("setup.html", next_year=time.localtime().tm_year + 1)
+        return render_template("signup.html", next_year=time.localtime().tm_year + 1)
     year = request.form.get("year", "")
     if not (year.isascii() and year.isdigit() and len(year) == 4):
         raise UserError("The year needs four digits.")
     name, password_hash = read_name(), read_password()
-    with g.db:
-        g.db.execute(
-            "INSERT INTO people (id, name, password_hash) VALUES (1, ?, ?)", (name, password_hash)
-        )
+    add_person(1, name, password_hash)
     save_setting("year", year)
     new_link(g.db, "invite", None, days=7)
     sign_in(1)
@@ -116,26 +134,22 @@ def invite():
     row = g.db.execute(
         "SELECT token FROM links WHERE kind = 'invite' AND expires_at > ?", (time.time(),)
     ).fetchone()
-    link = f"{config.SITE_URL}/join/{row['token']}" if row else None
-    return render_template("invite.html", link=link)
+    return render_template("invite.html", code=row and row["token"], site=config.SITE_URL)
 
 
-@bp.route("/join/<token>", methods=["GET", "POST"])
-def join(token: str):
-    if both_joined():
+@bp.route("/join/<code>", methods=["GET", "POST"])
+def join(code: str):
+    if joined() != 1:
         return redirect("/")
-    live_link(token, "invite")
+    if not find_link(tidy_code(code), "invite"):
+        return render_template("code.html", wrong=True), 404
     host = g.db.execute("SELECT name FROM people WHERE id = 1").fetchone()["name"]
     if request.method != "POST":
         return render_template("join.html", host=host)
     name, password_hash = read_name(), read_password()
     if name.casefold() == host.casefold():
         raise UserError(f"{host} already has that name. Add an initial or use a nickname.")
-    with g.db:
-        g.db.execute(
-            "INSERT INTO people (id, name, password_hash) VALUES (2, ?, ?)", (name, password_hash)
-        )
-        g.db.execute("DELETE FROM links WHERE kind = 'invite'")
+    add_person(2, name, password_hash)
     sign_in(2)
     return redirect("/")
 
@@ -143,7 +157,7 @@ def join(token: str):
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method != "POST":
-        return render_template("login.html", wrong=False, both_joined=both_joined())
+        return render_template("login.html", wrong=False, joined=joined())
     name, password = request.form.get("name", "").strip(), request.form.get("password", "")
     person = g.db.execute("SELECT * FROM people WHERE name = ?", (name,)).fetchone()
     if person is None:
@@ -161,12 +175,12 @@ def login():
                 "UPDATE people SET fails = ?, locked_until = ? WHERE id = ?",
                 (fails % MAX_FAILS, locked_until, person["id"]),
             )
-    return render_template("login.html", wrong=True, both_joined=both_joined()), 401
+    return render_template("login.html", wrong=True, joined=joined()), 401
 
 
 @bp.route("/reset/<token>", methods=["GET", "POST"])
 def reset(token: str):
-    link = live_link(token, "reset")
+    link = find_link(token, "reset") or abort(404)
     if request.method != "POST":
         return render_template("reset.html")
     password_hash = read_password()

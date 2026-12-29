@@ -33,7 +33,7 @@ export function Start() {
       )}
     </ol>
     ${!state.other &&
-    html`<p class="note">Your invite link is still waiting to be used. <a href="/invite">See the link</a></p>`}
+    html`<p class="note">Your invite is still waiting to be used. <a href="/invite">See the code</a></p>`}
     <${To} class="btn end" href=${nextPage(step)}>${now || state.answered.length ? "Carry on" : "Start"}<//>`;
 }
 Start.background = () => "bg-me";
@@ -47,8 +47,8 @@ function Waiting() {
   const change = () => save("/reopen", {}, () => nextPage("answer"), "back");
   return html`${!state.other
       ? html`<h1>You're done. You're also alone.</h1>
-          <p class="lead">Nobody has used your invite link yet.</p>
-          <a class="btn" href="/invite">See the invite link</a>`
+          <p class="lead">Nobody has used your invite yet.</p>
+          <a class="btn" href="/invite">See the invite</a>`
       : html`<h1>You're done. ${state.other.name} isn't.</h1>
           <p class="lead">
             ${answering

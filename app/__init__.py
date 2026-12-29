@@ -1,5 +1,4 @@
 from datetime import timedelta
-from pathlib import Path
 from urllib.parse import urlparse
 
 import click
@@ -10,10 +9,9 @@ from app.errors import UserError
 
 
 def create_app() -> Flask:
-    if not Path(config.DB_PATH).exists():
-        raise SystemExit(f"No database at {config.DB_PATH}. New install? Run: python create_db.py")
     if not config.SECRET_KEY:
         raise SystemExit("SECRET_KEY is not set.")
+    db.prepare(config.DB_PATH)
 
     app = Flask(__name__)
     app.config.update(

@@ -1,9 +1,8 @@
 import re
-from contextlib import closing
 
 import pytest
 
-from app import auth, config, create_app, db
+from app import config, create_app, db
 
 
 @pytest.fixture
@@ -12,7 +11,6 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", path)
     monkeypatch.setattr(config, "SECRET_KEY", "test")
     monkeypatch.setattr(config, "SITE_URL", "http://localhost")
-    db.create(path)
     flask_app = create_app()
     flask_app.config.update(TESTING=True)
     return flask_app
@@ -25,14 +23,9 @@ def conn(app):
     c.close()
 
 
-def setup_path() -> str:
-    with closing(db.connect(config.DB_PATH)) as conn:
-        return f"/setup/{auth.new_link(conn, 'invite', None, days=7)}"
-
-
-def set_up(client, path=None, name="Alex"):
+def sign_up(client, name="Alex"):
     form = {"name": name, "password": "alex-password", "year": "2027"}
-    return client.post(path or setup_path(), data=form)
+    return client.post("/signup", data=form)
 
 
 def invite_path(client) -> str:
@@ -46,7 +39,7 @@ def join(client, path, name="Sam"):
 @pytest.fixture
 def alex(app):
     c = app.test_client()
-    set_up(c)
+    sign_up(c)
     return c
 
 

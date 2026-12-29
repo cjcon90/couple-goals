@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Invite code{% endblock %}
+{% block bg %}bg-2{% endblock %}
+{% block main %}
+<h1>Got an invite code?</h1>
+{% if wrong %}<p class="lead" role="alert">That code doesn't work. Check it, or ask for a new one.</p>
+{% else %}<p class="lead">You'll need one to join. The person who signed up first can give it to you.</p>{% endif %}
+<form method="post" action="/signup" class="stack">
+  <label>Invite code<input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"></label>
+  <button class="btn">Next</button>
+</form>
+<a class="plain" href="/login">Already have an account? Sign in</a>
+{% endblock %}

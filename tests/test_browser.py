@@ -5,7 +5,6 @@ import pytest
 from werkzeug.serving import make_server
 
 from app import config
-from tests.conftest import setup_path
 
 CHROMIUM = shutil.which("chromium")
 pytestmark = [
@@ -60,14 +59,12 @@ def tap(page, text):
     page.get_by_text(text, exact=True).first.tap()
 
 
-def set_up(page, name):
+def sign_up(page, name):
     page.goto("/")
-    look(page, "not started")
-    page.goto(setup_path())
-    look(page, "setup")
+    look(page, "sign up")
     page.locator("[name=name]").fill(name)
     page.locator("[name=password]").fill("alex-password")
-    tap(page, "Start")
+    tap(page, "Sign up")
     see(page, "Send this")
 
 
@@ -117,13 +114,20 @@ def given(page):
 LONG = "Finally finish the attic, including the box marked miscellaneous that nobody will open"
 
 
-def test_two_people_from_setup_to_the_plan(phones):
+def test_two_people_from_sign_up_to_the_plan(phones):
     one, two = phones
-    set_up(one, "Alexandria-Wilhelmina Longname")
+    sign_up(one, "Alexandria-Wilhelmina Longname")
     look(one, "invite")
-    invite = one.locator(".link").input_value()
+    code = one.locator(".code").inner_text()
 
-    two.goto(invite)
+    two.goto("/")
+    look(two, "sign in")
+    tap(two, "Got an invite code? Join here")
+    see(two, "Got an invite code?")
+    look(two, "invite code")
+    two.locator("[name=code]").fill(code.lower())
+    tap(two, "Next")
+    see(two, "wants to plan")
     look(two, "join")
     two.locator("[name=name]").fill("Sam")
     two.locator("[name=password]").fill("sams-password")
@@ -257,7 +261,7 @@ def test_two_people_from_setup_to_the_plan(phones):
 
 def test_a_failed_save_says_so_and_keeps_what_was_typed(phones):
     page = phones[0]
-    set_up(page, "Alex")
+    sign_up(page, "Alex")
     page.goto("/answer/health")
     page.context.set_offline(True)
     page.locator(".entry").fill("Run a 10k")
@@ -272,7 +276,7 @@ def test_a_failed_save_says_so_and_keeps_what_was_typed(phones):
 
 def test_old_addresses_land_somewhere_useful(phones):
     page = phones[0]
-    set_up(page, "Alex")
+    sign_up(page, "Alex")
     for path in ("/answer/nope", "/swap/health", "/imin/99", "/goal/99", "/plan", "/settle"):
         page.goto(path)
         see(page, "20")

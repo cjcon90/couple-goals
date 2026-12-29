@@ -2,14 +2,15 @@
 {% block title %}Invite{% endblock %}
 {% block main %}
 <h1>Send this to your other half</h1>
-{% if link %}
-<p class="lead">It works once, for the next 7 days.</p>
-<input class="link" readonly value="{{ link }}" aria-label="Invite link" onfocus="this.select()">
+{% if code %}
+<p class="lead">They can tap the link, or type the code at {{ site.split("//")[1] }}. It works once, for the next 7 days.</p>
+<p class="code">{{ code }}</p>
+<input class="link" readonly value="{{ site }}/join/{{ code }}" aria-label="Invite link" onfocus="this.select()">
 <button class="btn" type="button" id="share">Share the link</button>
 {% else %}
-<p class="lead">The last link ran out before anyone used it.</p>
+<p class="lead">The last code ran out before anyone used it.</p>
 {% endif %}
-<form method="post"><button class="plain">Make a new link</button></form>
+<form method="post"><button class="plain">Make a new code</button></form>
 <a class="btn hollow end" href="/">Start answering while you wait</a>
 {% endblock %}
 {% block script %}

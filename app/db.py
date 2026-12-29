@@ -57,10 +57,15 @@ def connect(path: str) -> sqlite3.Connection:
     return db
 
 
-def create(path: str) -> None:
-    if Path(path).exists():
-        raise SystemExit(f"{path} already exists, leaving it alone.")
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path)
-    db.executescript(SCHEMA)
-    db.close()
+def prepare(path: str) -> None:
+    """Make the database on the very first run, and never again."""
+    folder = Path(path).parent
+    marker = folder / "in-use.txt"
+    if not Path(path).exists():
+        if marker.exists():
+            raise SystemExit(f"{path} is missing. Put it back, or empty {folder} to start again.")
+        folder.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path)
+        db.executescript(SCHEMA)
+        db.close()
+    marker.write_text("A year plan lives here. It won't start if the database goes missing.\n")

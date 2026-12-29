@@ -9,7 +9,7 @@ from app.plan import QUESTIONS, Plan
 @pytest.fixture
 def db(tmp_path):
     path = str(tmp_path / "plan.db")
-    database.create(path)
+    database.prepare(path)
     conn = database.connect(path)
     conn.executemany(
         "INSERT INTO people (id, name, password_hash) VALUES (?, ?, '')", [(1, "Alex"), (2, "Sam")]

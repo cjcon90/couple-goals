@@ -12,6 +12,7 @@ export function Settings() {
   const [form, setForm] = useState({ email: me.email, password: "", current: "" });
   const [saved, setSaved] = useState(false);
   const [sending, setSending] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const setPhoto = async (e) => {
     const [file] = e.target.files;
@@ -31,7 +32,10 @@ export function Settings() {
   const keep = async (e) => {
     e.preventDefault();
     setSaved(false);
-    if (!(await save("/account", form))) return;
+    setSaving(true);
+    const ok = await save("/account", form);
+    setSaving(false);
+    if (!ok) return;
     setForm({ ...form, password: "", current: "" });
     setSaved(true);
   };
@@ -50,7 +54,7 @@ export function Settings() {
       ${field("email", "Email", { type: "email", required: true, autocomplete: "username" })}
       ${field("password", "New password", { type: "password", minlength: 8, autocomplete: "new-password", placeholder: "Leave empty to keep it" })}
       ${field("current", "Current password", { type: "password", required: true, autocomplete: "current-password" })}
-      <button class="btn">Save</button>
+      <button class="btn" disabled=${saving}>Save</button>
       <p class="note" role="status">${saved && "Saved."}</p>
     </form>
     <form method="post" action="/signout"><button class="plain">Sign out</button></form>`;

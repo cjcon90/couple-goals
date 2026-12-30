@@ -159,10 +159,12 @@ def test_a_photo_is_only_for_the_two_of_you(app, alex, sam):
 
 def test_the_page_carries_its_state_safely(alex):
     answer(alex, "</script><script>alert(1)</script>")
-    page = alex.get("/answer/health").text
+    reply = alex.get("/answer/health")
+    page = reply.text
     assert "<script>alert(1)" not in page
     embedded = re.search(r'<script type="application/json" id="state">(.*?)</script>', page, re.S)
     assert texts(json.loads(embedded[1])["answers"]) == ["</script><script>alert(1)</script>"]
+    assert reply.headers.get("Cache-Control") == "no-store", "going back would show an old copy"
 
 
 def test_a_mistake_explains_itself(alex):

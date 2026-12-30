@@ -45,8 +45,26 @@ function update() {
 // Without this, iPhones never show a button being pressed.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
+const PRESSABLE = "a, button, summary";
+const DOUBLE_TAP = 400; // milliseconds
+let last = { time: -DOUBLE_TAP };
+
+// The second half of a double tap would press whatever has just taken the first button's place.
+document.addEventListener(
+  "click",
+  (e) => {
+    if (!e.detail || !e.target.closest(PRESSABLE)) return; // a key press has no detail
+    const tap = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (tap.time - last.time < DOUBLE_TAP && Math.hypot(tap.x - last.x, tap.y - last.y) < 30) {
+      e.preventDefault();
+      e.stopPropagation();
+    } else last = tap;
+  },
+  true,
+);
+
 // Points play their own notes.
-document.addEventListener("click", (e) => e.target.closest("a, button, summary") && !e.target.closest(".points") && tock());
+document.addEventListener("click", (e) => e.target.closest(PRESSABLE) && !e.target.closest(".points") && tock());
 
 start((direction) => {
   if (!direction || calm.matches || !document.startViewTransition) {

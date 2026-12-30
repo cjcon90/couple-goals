@@ -89,7 +89,8 @@ def tell_other(step_before: str) -> None:
 @pages.get("/goal/<int:goal_id>")
 @pages.get("/combine/<int:goal_id>")
 def app_page(**_target):
-    return render_template("app.html", state=state())
+    # The page holds the answers so far, so going back to a kept copy would hide newer ones.
+    return render_template("app.html", state=state()), {"Cache-Control": "no-store"}
 
 
 @pages.get("/photo/<int:person_id>")

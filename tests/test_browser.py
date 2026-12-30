@@ -1,5 +1,6 @@
 import shutil
 import threading
+import time
 import unicodedata
 
 import pytest
@@ -58,8 +59,25 @@ def see(page, heading):
     page.locator("h1, h2").first.filter(has_text=heading).wait_for()
 
 
-def tap(page, text):
-    page.get_by_text(text, exact=True).first.tap()
+last_tap = 0
+
+
+def tap(page, target):
+    """At a person's pace, because the app ignores the second half of a double tap."""
+    global last_tap
+    page.wait_for_timeout(max(1, 450 - (time.monotonic() - last_tap) * 1000))
+    button = page.get_by_text(target, exact=True).first if isinstance(target, str) else target
+    button.tap()
+    last_tap = time.monotonic()
+
+
+def double_tap(page, text):
+    global last_tap
+    button = page.get_by_text(text, exact=True).first
+    button.tap(trial=True)  # waits until the page has stopped moving
+    box = button.bounding_box()
+    page.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    last_tap = time.monotonic()
 
 
 def sign_up(page, name):
@@ -71,7 +89,7 @@ def sign_up(page, name):
     page.locator("[name=name]").fill(name)
     page.locator("[name=email]").fill("alex@example.com")
     page.locator("[name=password]").fill("alex-password")
-    tap(page, "Sign up")
+    double_tap(page, "Sign up")
     see(page, "Send this")
 
 
@@ -180,7 +198,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     two.locator("[name=name]").fill("Sam")
     two.locator("[name=email]").fill("sam@example.com")
     two.locator("[name=password]").fill("sams-password")
-    tap(two, "I'm in")
+    double_tap(two, "I'm in")
     see(two, "20")
     look(two, "start")
     tap(two, "Start")
@@ -241,7 +259,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     see(two, "Japan, for the food")
     look(two, "imin, untouched")
     assert two.get_by_role("button", name="I'm in", exact=True).is_disabled()
-    two.locator("summary").tap()
+    tap(two, two.locator("summary"))
     tap(two, "Go to Japan")
     two.locator(".total", has_text="9").wait_for()
     look(two, "result, same as mine")
@@ -264,7 +282,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     drag(two, width * 0.25, let_go=False)
     look(two, "imin, mid-drag")
     two.reload()
-    two.locator(".points button").nth(3).tap()
+    tap(two, two.locator(".points button").nth(3))
     tap(two, "I'm in, +4")
     two.locator(".total", has_text="7").wait_for()
     look(two, "result")
@@ -273,7 +291,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     tap(two, "Carry on")
     see(two, "Which of")
     look(two, "promises")
-    two.locator(".option b", has_text="Run a 10k").tap()
+    tap(two, two.locator(".option b", has_text="Run a 10k"))
     two.locator(".promise textarea").fill("hold the towel and shout")
     look(two, "promises, one picked")
     two.get_by_role("button", name="Hold to make 1 promise").tap()
@@ -301,10 +319,10 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     look(one, "settle, a promise")
     tap(one, "No thanks")
     tap(one, "Back")
-    tap(one, "Yes please")
+    double_tap(one, "Yes please")
     see(one, "Get a dog")
     look(one, "settle, a maybe")
-    tap(one, "Ask again in June")
+    double_tap(one, "Ask again in June")
     see(one, "That's everything")
     tap(one, "See the plan so far")
     see(one, "Go over it together")
@@ -324,7 +342,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     see(two, "The plan")
     look(two, "plan, seen by two")
     two.locator(".promise", has_text="I'll hold the towel and shout").wait_for()
-    two.get_by_role("radio", name="Together").tap()
+    tap(two, two.get_by_role("radio", name="Together"))
     two.locator(".goal-line", has_text="Swim").wait_for(state="detached")
     assert two.locator(".goal-line h3").all_inner_texts() == ["Go to Japan", "Weekend away"]
     tap(two, "Go to Japan")
@@ -399,16 +417,16 @@ def test_the_same_goal_twice_becomes_one(alex, sam, phones):
     tap(one, "No thanks")
     tap(one, "See the plan so far")
     see(one, "Go over it together")
-    one.locator(".goal-line", has_text="Run a race").tap()
+    tap(one, one.locator(".goal-line", has_text="Run a race"))
     see(one, "Change this goal")
     look(one, "goal, going over it")
     tap(one, "Same as another one")
     see(one, "Which one is the same")
     look(one, "which one is the same")
-    one.locator(".goal-line", has_text="Run a 10k").tap()
+    tap(one, "Run a 10k")
     see(one, "Make them one goal")
     look(one, "make them one goal")
-    one.locator(".either button", has_text="Run a 10k").tap()
+    tap(one, "Run a 10k")
     assert one.get_by_label("Month", exact=True).input_value() == "6"
     one.locator(".entry").fill("Run a 10k together")
     tap(one, "Make it one goal")
@@ -444,6 +462,12 @@ def test_a_photo_and_signing_out(phones, tmp_path):
     page.get_by_role("alert").filter(has_text="too big").wait_for()
     tap(page, "Remove it")
     page.locator(".face img").wait_for(state="detached")
+    page.get_by_label("New password").fill("new-password")
+    page.get_by_label("Current password").fill("alex-password")
+    double_tap(page, "Save")
+    page.get_by_role("status").filter(has_text="Saved.").wait_for()
+    page.wait_for_timeout(1000)  # a second save would have failed by now
+    assert page.get_by_role("alert").count() == 0
     tap(page, "Sign out")
     see(page, "Couple Goals")
 

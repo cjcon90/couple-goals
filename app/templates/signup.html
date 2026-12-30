@@ -1,14 +1,14 @@
-{% extends "base.html" %}
+{% extends "door.html" %}
 {% block title %}Sign up{% endblock %}
-{% block bg %}bg-1{% endblock %}
 {% block main %}
-<h1>Two people, one year</h1>
-<p class="lead">You go first. On the next screen you'll get an invite code for the other person.</p>
+<h1>Get started</h1>
+<p class="lead">You go first. Next, you'll get an invite code for the other person.</p>
 <form method="post" class="stack">
   <label>Your name<input name="name" required maxlength="30" autocomplete="given-name"></label>
+  <label>Email<input name="email" type="email" required autocomplete="username"></label>
   <label>Pick a password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
-  <label>Which year are you planning?<input name="year" required inputmode="numeric" pattern="[0-9]{4}" value="{{ next_year }}"></label>
+  <label>Which year are you planning?<input name="year" required inputmode="numeric" pattern="[0-9]{4}" value="{{ year }}"></label>
   <button class="btn">Sign up</button>
 </form>
-<a class="plain" href="/login">Already have an account? Sign in</a>
+<a class="plain" href="/login">I already have an account</a>
 {% endblock %}

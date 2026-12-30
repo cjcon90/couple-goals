@@ -1,0 +1,4 @@
+{# The pages you see before you're signed in. #}
+{% extends "base.html" %}
+{% block head %}{% include "imports.html" %}<script type="module" src="{{ url_for('static', filename='js/wall.js') }}"></script>{% endblock %}
+{% block art %}<div class="strip full" aria-hidden="true"></div>{% endblock %}

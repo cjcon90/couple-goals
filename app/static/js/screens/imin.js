@@ -1,12 +1,14 @@
 import { useRef, useState } from "preact/hooks";
 import { Act, byId, html, Points, Progress } from "../bits.js";
+import { Picture } from "../pictures.js";
+import { chime, note } from "../sound.js";
 import { go, nextPage, save, state } from "../state.js";
 
 // The left edge of my circle, in hundredths of the stage's width: at rest, at 1 point, and per point.
 const REST = -16;
 const FIRST = -5.4;
 const STEP = 6.1;
-const CAPTIONS = ["", "Go on, then.", "I could be talked into it.", "I'm in.", "I'm very in.", "Say when."];
+const CAPTIONS = ["", "I'd go along with it.", "I'd like to.", "I'm in.", "I really want to.", "It has to happen this year."];
 
 const longestWord = (name) => Math.max(...name.split(/[\s-]/).map((word) => word.length + 1));
 const placeOf = (level) => (level ? FIRST + STEP * (level - 1) : REST);
@@ -21,18 +23,18 @@ export function ImIn({ target }) {
   const yours = state.my_ideas.filter((x) => x.status === "active");
 
   const next = () => nextPage("imin");
-  const agree = async () => {
-    if (await save(`/vote/${idea.id}`, { vote: "in", points: level })) setDone(true);
+  const agreed = () => {
+    chime(3);
+    setDone(true);
   };
+  const agree = async () => (await save(`/vote/${idea.id}`, { vote: "in", points: level })) && agreed();
   const say = (vote) => save(`/vote/${idea.id}`, { vote }, next);
-  const same = async (mine) => {
-    if (await save(`/same/${idea.id}`, { mine })) setDone(true);
-  };
+  const same = async (mine) => (await save(`/same/${idea.id}`, { mine })) && agreed();
 
   return html`${state.step[0] !== "plan" &&
-    html`<${Progress} title="Together" position=${position} count=${state.ideas.length} />`}
-    <h2>${idea.text}</h2>
-    <p class="nudge">${state.other.name}'s idea. <span class="whole">${idea.when}.</span></p>
+    html`<${Progress} title="Together" position=${position} steps=${state.ideas.map((x) => [x.question, x.vote])} />`}
+    <div class="asked"><${Picture} of=${idea.question} shape="square" />
+      <div><h2 class="small">${idea.text}</h2><p>${state.other.name}'s idea. <span class="whole">${idea.when}.</span></p></div></div>
     <${Circles} idea=${idea} level=${level} setLevel=${setLevel} done=${done} />
     ${done
       ? html`<p class="caption">It's in, with ${idea.total} points out of 10.</p>
@@ -42,7 +44,7 @@ export function ImIn({ target }) {
       : html`<p class="caption" aria-live="polite">
             ${CAPTIONS[level] || html`Drag your circle over ${state.other.name}'s.<br />The further you go, the more you're in.`}
           </p>
-          <${Points} look="mine even" value=${level} onPick=${setLevel} />
+          <${Points} value=${level} onPick=${setLevel} />
           <div class="end choices">
             <${Act} class="btn" disabled=${!level} onAct=${agree}>${level ? `I'm in, +${level}` : "I'm in"}<//>
             <${Act} class="btn hollow" onAct=${() => say("maybe")}>Maybe<//>
@@ -76,6 +78,7 @@ function Circles({ idea, level, setLevel, done }) {
     setX(place);
     if (levelAt(place) !== level) {
       navigator.vibrate?.(8);
+      if (levelAt(place)) note(levelAt(place));
       setLevel(levelAt(place));
     }
   };

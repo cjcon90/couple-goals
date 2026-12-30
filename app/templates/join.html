@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+{% extends "door.html" %}
 {% block title %}Join{% endblock %}
-{% block bg %}bg-2{% endblock %}
 {% block main %}
 <h1>{{ host }} wants to plan a year with you</h1>
 <p class="lead">You'll each answer the same questions. Neither of you sees the other's answers until you've both finished.</p>
 <form method="post" class="stack">
   <label>Your name<input name="name" required maxlength="30" autocomplete="given-name"></label>
+  <label>Email<input name="email" type="email" required autocomplete="username"></label>
   <label>Pick a password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
   <button class="btn">I'm in</button>
 </form>

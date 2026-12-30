@@ -1,40 +1,52 @@
 import { render } from "preact";
-import { html } from "./bits.js";
+import { calm, html } from "./bits.js";
+import { tock } from "./sound.js";
 import { start, state, trouble } from "./state.js";
 import { Answer } from "./screens/answer.js";
 import { ImIn } from "./screens/imin.js";
-import { Add, Change, Plan } from "./screens/plan.js";
+import { Add, Change, Combine, Plan } from "./screens/plan.js";
 import { Promises } from "./screens/promises.js";
+import { Settings } from "./screens/settings.js";
 import { Settle } from "./screens/settle.js";
 import { Start } from "./screens/start.js";
 import { Swap } from "./screens/swap.js";
+import { Year } from "./screens/year.js";
 
 const SCREENS = { answer: Answer, swap: Swap, imin: ImIn, promises: Promises, settle: Settle };
-const AFTER = { plan: Plan, add: Add, goal: Change };
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const DRAFT = { plan: Plan, goal: Change, combine: Combine };
+const AFTER = { ...DRAFT, year: Year, add: Add };
+const EITHER = ["imin", "swap"]; // for ideas and goals added once it's settled
 const root = document.getElementById("app");
 
 /** Which screen the address asks for, or the start page if that isn't open yet. */
 function screen() {
   const [, name, target] = location.pathname.split("/");
-  const settled = state.step[0] === "plan";
+  if (name === "settings") return [Settings];
+  const [step] = state.step;
+  const plan = { draft: DRAFT, plan: AFTER }[step];
   const locked = name === "answer" ? state.mine : !state.mine;
-  const over = settled && name !== "imin";
-  const Screen = (settled && AFTER[name]) || (!locked && !over && SCREENS[name]);
+  const over = plan && !(step === "plan" && EITHER.includes(name));
+  const Screen = plan?.[name] || (!locked && !over && SCREENS[name]);
   if (Screen && (Screen.exists?.(target) ?? true)) return [Screen, target];
-  return settled ? [Plan] : [Start];
+  return plan ? [Plan] : [Start];
 }
 
 function update() {
   const [Screen, target] = screen();
   const key = `${Screen.name} ${location.pathname}${location.search}`;
-  document.body.className = `is-${state.me.id} ${Screen.background?.(target) ?? ""}`;
+  document.body.className = `is-${state.me.id}`;
   render(
     html`<main class="col" key=${key}><${Screen} target=${target} /></main>
       ${trouble && html`<p class="trouble" role="alert">${trouble}</p>`}`,
     root,
   );
 }
+
+// Without this, iPhones never show a button being pressed.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
+// Points play their own notes.
+document.addEventListener("click", (e) => e.target.closest("a, button, summary") && !e.target.closest(".points") && tock());
 
 start((direction) => {
   if (!direction || calm.matches || !document.startViewTransition) {

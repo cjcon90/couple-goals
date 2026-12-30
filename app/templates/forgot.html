@@ -1,0 +1,16 @@
+{% extends "door.html" %}
+{% block title %}Forgot your password{% endblock %}
+{% block main %}
+{% if sent %}
+<h1>Check your email</h1>
+<p class="lead">If {{ sent }} has an account here, a link to pick a new password is on its way. It works for a day.</p>
+{% else %}
+<h1>Forgot your password?</h1>
+<p class="lead">We'll email you a link to pick a new one.</p>
+<form method="post" class="stack">
+  <label>Email<input name="email" type="email" required autocomplete="username"></label>
+  <button class="btn">Send the link</button>
+</form>
+{% endif %}
+<a class="plain" href="/login">Back to sign in</a>
+{% endblock %}

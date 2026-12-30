@@ -17,6 +17,12 @@ export function go(path, direction = "forward") {
   draw(direction);
 }
 
+/** Says what's wrong, without asking the server. */
+export function complain(text) {
+  trouble = text;
+  draw();
+}
+
 /** The page for the step they're on, or the start page once the current step is finished. */
 export function nextPage(current) {
   const [step, target] = state.step;
@@ -35,6 +41,7 @@ export async function refresh() {
   if (status !== 200 || JSON.stringify(latest) === before) return;
   const moved = latest.step[0] !== state.step[0];
   state = latest;
+  if (moved && state.step[0] === "plan") return go("/year"); // the other person has just settled it
   draw(moved && location.pathname === "/" ? "forward" : null);
 }
 
@@ -44,10 +51,11 @@ let queue = Promise.resolve();
 /** Save something, then go to the next page if there is one. Returns true once the server has it. */
 export function save(url, body = {}, next = null, direction = "forward") {
   const sent = queue.then(async () => {
+    const file = body instanceof Blob;
     const options = {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      headers: file ? {} : { "Content-Type": "application/json" },
+      body: file ? body : JSON.stringify(body),
     };
     const [status, reply] = await ask(url, options).catch(() => [0, { error: OFFLINE }]);
     trouble = reply.error ?? "";

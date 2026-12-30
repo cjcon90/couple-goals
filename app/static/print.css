@@ -1,22 +1,31 @@
-@page { size: A4; margin: 0; }
-body { background: #e8ecee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.sheet { width: 210mm; min-height: 296mm; margin: 0 auto; background: #fff; display: flex; flex-direction: column; font-size: 11pt; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 11mm 12mm 7mm; }
-h1 { font-size: 30pt; }
-h2 { font-size: 19pt; margin-bottom: 2mm; }
-h3 { font-size: 13pt; }
+@page { size: A4; margin: 10mm 12mm; }
+body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.sheet { font-size: 11pt; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2mm 8mm; }
+header p { display: flex; gap: 6mm; font-weight: 600; }
+header p > span { display: flex; align-items: center; gap: 2mm; }
+h1 { font-size: 32pt; }
+h3 { font-size: 12.5pt; }
 small { font-size: 10pt; }
-section { padding: 7mm 12mm; }
-.ours { columns: 2; column-gap: 12mm; }
-.goal { break-inside: avoid; padding-block: 1.4mm; }
-.halves { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
-.halves section:first-child { padding-right: 6mm; }
-.halves section:last-child { padding-left: 6mm; }
-.pips { padding: 2px 7px; }
-.pips i { width: 8px; height: 8px; border-width: 1.2px; }
-.pips b { font-size: 12pt; }
-.promise { margin-top: 1mm; padding: 1.6mm 3mm; }
-@media print { body { background: none; } }
-@media screen and (max-width: 800px) { .sheet { width: 100%; } .halves { display: block; } .halves section { padding-inline: 12mm !important; } .ours { columns: 1; } }
-.screen-only { display: flex; gap: 8px; }
-@media print { .screen-only { display: none; } }
+.groups { columns: 2; column-gap: 12mm; }
+section { break-inside: avoid; }
+.heading { break-after: avoid; gap: 3.5mm; padding-block: 4mm 1.5mm; }
+.heading .picture { width: 12mm; }
+.heading h2 { font-size: 17pt; }
+.goal-line { break-inside: avoid; padding-block: 1.4mm; gap: 3mm; }
+.goal-line .face { width: 6mm; height: 6mm; font-size: 9pt; }
+.goal-line .face + .face { margin-left: -1.4mm; }
+.goal-line > div { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 3mm; }
+.promise { grid-column: 1 / -1; font-size: 10.5pt; margin-top: 1mm; padding-block: 1mm; }
+.actions { display: flex; justify-content: flex-end; gap: 20px; }
+@media print { .actions { display: none; } }
+@media screen {
+  body { background: #e8ecee; }
+  .actions, .sheet { width: 100%; max-width: 210mm; margin-inline: auto; padding: 12mm; }
+  .actions { padding-block: 5mm 3mm; }
+  .sheet { background: var(--paper); }
+}
+@media screen and (max-width: 800px) {
+  .groups { columns: 1; }
+  .actions, .sheet { padding-inline: 6mm; }
+}

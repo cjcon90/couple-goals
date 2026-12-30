@@ -1,6 +1,5 @@
-{% extends "base.html" %}
+{% extends "door.html" %}
 {% block title %}Invite code{% endblock %}
-{% block bg %}bg-2{% endblock %}
 {% block main %}
 <h1>Got an invite code?</h1>
 {% if wrong %}<p class="lead" role="alert">That code doesn't work. Check it, or ask for a new one.</p>
@@ -9,5 +8,5 @@
   <label>Invite code<input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"></label>
   <button class="btn">Next</button>
 </form>
-<a class="plain" href="/login">Already have an account? Sign in</a>
+<a class="plain" href="/login">I already have an account</a>
 {% endblock %}

@@ -6,23 +6,8 @@
 <title>The plan, {{ state.year }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='print.css') }}">
+{% include "imports.html" %}<script type="application/json" id="state">{{ state | tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/sheet.js') }}"></script>
 </head>
-{% set people = {state.me.id: state.me.name, state.other.id: state.other.name} %}
-{% macro goals(list) %}
-{% for x in list %}
-<div class="goal"><div class="pair"><h3>{{ x.text }}</h3>
-<span class="pips">{% for _ in range(x.points_author or 0) %}<i class="bg-{{ x.author_id }}"></i>{% endfor %}{% for _ in range(x.points_other or 0) %}<i class="bg-{{ 3 - x.author_id }}"></i>{% endfor %}<b>{{ x.total }}</b></span></div>
-<small>{{ "Done" if x.status == "done" else x.when }}</small>
-{% if x.promise %}<p class="promise bg-{{ 3 - x.author_id }}"><small>{{ people[3 - x.author_id] }} promises to</small> {{ x.promise }}</p>{% endif %}</div>
-{% endfor %}
-{% endmacro %}
-<body>
-<div class="sheet">
-<header><h1>The plan, {{ state.year }}</h1><p class="screen-only"><button class="chip" onclick="print()">Print</button> <a class="chip" href="/plan">Back</a></p></header>
-<section class="bg-both"><h2>Ours</h2><div class="ours">{{ goals(state.ours) }}</div></section>
-<div class="halves">
-{% for id in (1, 2) %}<section class="bg-{{ id }}"><h2>{{ people[id] }}</h2>{{ goals(state.mine if id == state.me.id else state.theirs) }}</section>{% endfor %}
-</div>
-</div>
-</body>
+<body></body>
 </html>

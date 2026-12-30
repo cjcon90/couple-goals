@@ -1,8 +1,8 @@
-# Year plan
+# Couple Goals
 
 A small web app for two people planning a year together. You both answer the same questions without seeing each other's answers, then swap, say what you're in for, make each other a few promises, and end up with one plan.
 
-One copy is for one couple. There's no email: the first person signs up and sends the other an invite code.
+One copy is for two people. The first signs up and sends the other an invite code.
 
 ## Run it
 
@@ -20,8 +20,10 @@ To use it away from home, put it behind something that does HTTPS, and set `SITE
 
 ## Good to know
 
-- **The questions** are in `app/questions.toml`. Change them before anyone starts answering.
-- **Forgotten password:** `docker compose exec site flask --app run reset-link NAME` prints a link that works once, for a day.
+- **The questions** are in `app/questions.toml`. Change them before anyone starts answering. Each has a square and a wide picture in `app/static/js/art.js`, matched by its `key`. A question without one still works.
+- **The colours, fonts and corners** are at the top of `app/static/app.css`. Headings use Gabarito, with the Vietnamese letters it was missing added by `tools/add_accents.py`. If you change that font, the tests tell you when the new one can't draw something.
+- **Email** is optional. Fill in the `SMTP_` lines in `compose.yml` with any mail account that lets other programs send through it. Then you can reset your own password, and you're told when it's your turn. Emails only ever hold a link, never what anyone wrote.
+- **Forgotten password without email:** `docker compose exec site flask --app run reset-link NAME` prints a link that works once, for a day.
 - **Everything is in `data/plan.db`.** Back up that file. If it goes missing the app won't start, rather than quietly beginning an empty plan.
 - **Hidden answers** are hidden by the server until you've both finished. Whoever runs the server could still open the database, so say so.
 - **Next year:** stop the site, move everything in `data` somewhere safe, and start it again.

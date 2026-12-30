@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block head %}{% include "imports.html" %}<script type="module" src="{{ url_for('static', filename='js/wall.js') }}"></script>{% endblock %}
+{% block main %}
+<div class="wall full" aria-hidden="true"></div>
+<h1 class="name">Couple Goals</h1>
+<p class="lead">Plan your year together.</p>
+<div class="doors end">
+{% if joined == 0 %}
+  <a class="btn" href="/signup">Get started</a>
+  <a class="btn hollow" href="/login">I already have an account</a>
+{% else %}
+  <a class="btn" href="/login">Sign in</a>
+  {% if joined == 1 %}<a class="btn hollow" href="/signup">I have an invite code</a>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from app import config, create_app, db
+from app import config, create_app, db, mail
 
 
 @pytest.fixture
@@ -23,8 +23,21 @@ def conn(app):
     c.close()
 
 
+def email_of(name) -> str:
+    return f"{name.lower()}@example.com"
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    """Email is set up, and this is what it sent."""
+    sent = []
+    monkeypatch.setattr(config, "SMTP_HOST", "mail.example.com")
+    monkeypatch.setattr(mail, "send", lambda *message: sent.append(message))
+    return sent
+
+
 def sign_up(client, name="Alex"):
-    form = {"name": name, "password": "alex-password", "year": "2027"}
+    form = {"name": name, "email": email_of(name), "password": "alex-password", "year": "2027"}
     return client.post("/signup", data=form)
 
 
@@ -33,7 +46,8 @@ def invite_path(client) -> str:
 
 
 def join(client, path, name="Sam"):
-    return client.post(path, data={"name": name, "password": "sams-password"})
+    form = {"name": name, "email": email_of(name), "password": "sams-password"}
+    return client.post(path, data=form)
 
 
 @pytest.fixture

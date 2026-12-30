@@ -1,10 +1,12 @@
 import shutil
 import threading
+import unicodedata
 
 import pytest
 from werkzeug.serving import make_server
 
 from app import config
+from tests.test_routes import answer, finish, send, state
 
 CHROMIUM = shutil.which("chromium")
 pytestmark = [
@@ -39,6 +41,7 @@ def phones(site):
             )
             page = context.new_page()
             page.set_default_timeout(5000)
+            page.clock.install()
             page.on("pageerror", lambda e: pytest.fail(f"JavaScript error: {e}"))
             pages.append(page)
         yield pages
@@ -61,11 +64,47 @@ def tap(page, text):
 
 def sign_up(page, name):
     page.goto("/")
+    look(page, "welcome")
+    tap(page, "Get started")
+    see(page, "Get started")
     look(page, "sign up")
     page.locator("[name=name]").fill(name)
+    page.locator("[name=email]").fill("alex@example.com")
     page.locator("[name=password]").fill("alex-password")
     tap(page, "Sign up")
     see(page, "Send this")
+
+
+def sign_in(page, name, password):
+    page.goto("/login")
+    page.locator("[name=email]").fill(f"{name}@example.com")
+    page.locator("[name=password]").fill(password)
+    page.get_by_role("button", name="Sign in").tap()
+
+
+def slide(page, picture, start, end):
+    """Drag a finger up or down the picture, from one number of points to another."""
+    page.locator(picture).tap(trial=True)  # waits until the page has stopped moving
+    box = page.locator(picture).bounding_box()
+    x, bottom = box["x"] + box["width"] * 0.7, box["y"] + box["height"] - 6
+    touch = page.context.new_cdp_session(page)
+    for i in range(11):
+        points = start + (end - start) * i / 10
+        at = [{"x": x, "y": bottom - box["height"] * points / 5}]
+        kind = "touchMove" if i else "touchStart"
+        touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": at})
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+
+def want(page, points, picture=".want"):
+    slide(page, picture, 0, points)
+    page.locator(f"{picture}[data-points='{points}']").wait_for()
+
+
+def want_for_them(page, goal, points, total):
+    see(page, goal)
+    want(page, points, ".halves")
+    page.locator(".sum", has_text=f"{total}/10").wait_for()
 
 
 def add(page, text, points, often=None, month=None):
@@ -77,10 +116,19 @@ def add(page, text, points, often=None, month=None):
     if month:
         tap(page, "By a month")
         page.get_by_label("Month", exact=True).select_option(label=month)
-    page.locator(".points.large button").nth(points - 1).tap()
+    want(page, points)
     look(page, "answer form")
     tap(page, "Add it")
-    page.locator(".answers b", has_text=text).wait_for()
+    page.locator(".answers h3", has_text=text).wait_for()
+
+
+def hold(page, text):
+    box = page.get_by_role("button", name=text).bounding_box()
+    at = [{"x": box["x"] + 80, "y": box["y"] + box["height"] / 2}]
+    touch = page.context.new_cdp_session(page)
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": at})
+    page.locator(".promise.bg-both").first.wait_for()
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
 
 def skip(page, *titles):
@@ -108,7 +156,7 @@ def drag(page, distance, let_go=True):
 
 
 def given(page):
-    return page.locator(".points.even .on").count()
+    return page.locator(".points .on").count()
 
 
 LONG = "Finally finish the attic, including the box marked miscellaneous that nobody will open"
@@ -121,8 +169,8 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     code = one.locator(".code").inner_text()
 
     two.goto("/")
-    look(two, "sign in")
-    tap(two, "Got an invite code? Join here")
+    look(two, "welcome, seen by two")
+    tap(two, "I have an invite code")
     see(two, "Got an invite code?")
     look(two, "invite code")
     two.locator("[name=code]").fill(code.lower())
@@ -130,6 +178,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     see(two, "wants to plan")
     look(two, "join")
     two.locator("[name=name]").fill("Sam")
+    two.locator("[name=email]").fill("sam@example.com")
     two.locator("[name=password]").fill("sams-password")
     tap(two, "I'm in")
     see(two, "20")
@@ -146,12 +195,13 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     add(one, LONG, 2, often=(2, "week"))
     tap(one, "Next")
     skip(one, "Hobbies", "Learning", "Culture")
+    assert one.locator(".track i").count() == 9
     add(one, "Japan, for the food", 5)
     tap(one, "Next")
-    see(one, "sort out")
+    see(one, "at home")
     add(one, "Get a dog", 5)
     tap(one, "Next")
-    see(one, "more often")
+    see(one, "see more of")
     add(one, "Weekend away", 3, often=(6, "year"))
     tap(one, "Next")
     skip(one, "Personal")
@@ -167,17 +217,22 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     skip(two, "Hobbies", "Learning", "Culture")
     add(two, "Go to Japan", 4, month="October")
     tap(two, "Next")
-    skip(two, "Home and money", "Us", "Personal", "Each other")
+    skip(two, "Home", "Social", "Personal", "Each other")
     see(two, "20")
     look(two, "start, swap")
 
     tap(two, "Carry on")
-    see(two, "your health")
-    for row, points in enumerate((4, 5)):
-        two.locator(".bg-them .row").nth(row).locator(".points button").nth(points - 1).tap()
-    two.locator(".comment").nth(1).fill("I've seen that box.")
-    two.locator(".bg-them .pips b", has_text="7").wait_for()
+    want_for_them(two, "Run a 10k", 4, total=8)
+    levels = [x.get_attribute("style") for x in two.locator(".track i").all()]
+    assert levels == ["--level: 50%;"], "two goals for one question share a picture"
     look(two, "swap")
+    tap(two, "Next")
+    want_for_them(two, "Finally finish the attic", 5, total=7)
+    two.locator(".comment").fill("I've seen that box.")
+    look(two, "swap, long name")
+    tap(two, "Next")
+    see(two, "What Alexandria-Wilhelmina Longname gave yours")
+    look(two, "what one gave two")
     tap(two, "Next")
     two.locator(".now", has_text="Say what you're in for").wait_for()
     look(two, "start, I'm in")
@@ -209,7 +264,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     drag(two, width * 0.25, let_go=False)
     look(two, "imin, mid-drag")
     two.reload()
-    two.locator(".points.even button").nth(3).tap()
+    two.locator(".points button").nth(3).tap()
     tap(two, "I'm in, +4")
     two.locator(".total", has_text="7").wait_for()
     look(two, "result")
@@ -221,42 +276,176 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     two.locator(".option b", has_text="Run a 10k").tap()
     two.locator(".promise textarea").fill("hold the towel and shout")
     look(two, "promises, one picked")
-    tap(two, "Make 1 promise")
+    two.get_by_role("button", name="Hold to make 1 promise").tap()
+    two.wait_for_timeout(1000)
+    assert two.locator(".promise.bg-both").count() == 0, "a quick tap isn't a promise"
+    hold(two, "Hold to make 1 promise")
     see(two, "You're done.")
     look(two, "waiting for promises")
 
     # The first phone was left on the waiting screen, and moves on by itself.
-    one.locator(".now", has_text="Swap answers").wait_for(timeout=15000)
+    one.clock.run_for(10_000)  # it looks for news every 10 seconds
+    one.locator(".now", has_text="Swap answers").wait_for()
     tap(one, "Carry on")
-    one.locator(".bg-them .points button").nth(4).tap()
-    one.locator(".bg-them .pips b", has_text="10").wait_for()
-    look(one, "swap, seen by one")
+    want_for_them(one, "Swim", 5, total=10)
+    tap(one, "Next")
+    one.locator(".said", has_text="I've seen that box.").wait_for()
+    look(one, "what two gave one")
     tap(one, "Next")
     one.locator(".now", has_text="Make some promises").wait_for()
     tap(one, "Carry on")
     tap(one, "Make no promises")
     one.locator(".now", has_text="Settle it").wait_for()
     tap(one, "Carry on")
-    see(one, "Last few things")
-    look(one, "settle")
+    see(one, "I'll hold the towel and shout")
+    look(one, "settle, a promise")
+    tap(one, "No thanks")
+    tap(one, "Back")
+    tap(one, "Yes please")
+    see(one, "Get a dog")
+    look(one, "settle, a maybe")
     tap(one, "Ask again in June")
+    see(one, "That's everything")
+    tap(one, "See the plan so far")
+    see(one, "Go over it together")
+    look(one, "going over it")
     tap(one, "That's the plan")
+    see(one, "That's 20")
+    one.locator(".counted > div", has_text="Hobbies").wait_for()
+    look(one, "the end")
+    tap(one, "See the plan")
     see(one, "The plan")
     look(one, "plan")
+
+    # The second phone was left on the waiting screen, and gets the ending too.
+    two.clock.run_for(10_000)
+    see(two, "That's 20")
     two.goto("/")
     see(two, "The plan")
     look(two, "plan, seen by two")
-    assert two.locator(".band.bg-both h3").all_inner_texts() == ["Go to Japan", "Weekend away"]
+    two.locator(".promise", has_text="I'll hold the towel and shout").wait_for()
+    two.get_by_role("radio", name="Together").tap()
+    two.locator(".goal-line", has_text="Swim").wait_for(state="detached")
+    assert two.locator(".goal-line h3").all_inner_texts() == ["Go to Japan", "Weekend away"]
     tap(two, "Go to Japan")
     see(two, "Change this goal")
     look(two, "goal")
     two.go_back()
     see(two, "The plan")
     tap(two, "Add a goal")
+    see(two, "What's it about?")
+    look(two, "add, pick a picture")
+    tap(two, "Hobbies")
     see(two, "What else")
     look(two, "add")
     two.goto("/plan/print")
+    two.locator(".goal-line", has_text="Go to Japan").wait_for()
     look(two, "print")
+
+
+def test_the_picture_shows_the_points_that_were_saved(alex, sam, phones):
+    page = phones[0]
+    answer(sam, "Swim", points=5)
+    finish(sam)
+    finish(alex)
+    sign_in(page, "alex", "alex-password")
+    tap(page, "Carry on")
+    want_for_them(page, "Swim", 3, total=8)
+
+    slow = []
+    page.route("**/api/rate/*", slow.append, times=1)
+    want(page, 5, ".halves")
+    want(page, 3, ".halves")
+    slow[0].continue_()
+    with page.expect_response("**/api/comment/*"):  # sent after the points
+        page.locator(".comment").fill("Go on")
+        page.locator(".comment").blur()
+    page.reload()
+    page.locator(".halves[data-points='3']").wait_for()
+
+    slide(page, ".halves", 3, 0)
+    page.locator(".sum", has_text="6/10").wait_for()
+
+    def tap_at_four():
+        box = page.locator(".halves").bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] * 0.7, box["y"] + box["height"] * 0.3)
+
+    page.context.set_offline(True)
+    tap_at_four()
+    page.get_by_role("alert").filter(has_text="didn't save").wait_for()
+    page.locator(".halves[data-points='1']").wait_for()
+    page.context.set_offline(False)
+    tap_at_four()
+    page.locator(".sum", has_text="9/10").wait_for()
+    page.locator(".halves[data-points='4']").wait_for()
+
+
+def test_the_same_goal_twice_becomes_one(alex, sam, phones):
+    one, two = phones
+    answer(alex, "Run a 10k", by_month=6)
+    answer(sam, "Run a race")
+    for client in (sam, alex):
+        finish(client)
+    for client in (sam, alex):
+        [goal] = state(client)["theirs"]
+        send(client, f"/rate/{goal['id']}", points=4)
+        send(client, "/promises", promises={goal["id"]: "come along"})
+    sign_in(two, "sam", "sams-password")
+    two.locator(".now", has_text="Settle it").wait_for()
+
+    sign_in(one, "alex", "alex-password")
+    tap(one, "Carry on")
+    tap(one, "Yes please")
+    tap(one, "No thanks")
+    tap(one, "See the plan so far")
+    see(one, "Go over it together")
+    one.locator(".goal-line", has_text="Run a race").tap()
+    see(one, "Change this goal")
+    look(one, "goal, going over it")
+    tap(one, "Same as another one")
+    see(one, "Which one is the same")
+    look(one, "which one is the same")
+    one.locator(".goal-line", has_text="Run a 10k").tap()
+    see(one, "Make them one goal")
+    look(one, "make them one goal")
+    one.locator(".either button", has_text="Run a 10k").tap()
+    assert one.get_by_label("Month", exact=True).input_value() == "6"
+    one.locator(".entry").fill("Run a 10k together")
+    tap(one, "Make it one goal")
+    see(one, "Go over it together")
+    assert one.locator(".goal-line h3").all_inner_texts() == ["Run a 10k together"]
+
+    # The second phone was left where it was, and keeps up by itself.
+    two.clock.run_for(10_000)
+    see(two, "Go over it together")
+    two.locator(".goal-line", has_text="Run a 10k together").wait_for()
+    tap(one, "That's the plan")
+    see(one, "That's 20")
+    two.clock.run_for(10_000)
+    see(two, "That's 20")
+
+
+def test_a_photo_and_signing_out(phones, tmp_path):
+    page = phones[0]
+    sign_up(page, "Alex")
+    page.goto("/settings")
+    look(page, "settings")
+    assert page.locator(".face").inner_text() == "A"
+    photo = tmp_path / "photo.png"
+    page.screenshot(path=photo)
+    page.locator("[type=file]").set_input_files(photo)
+    size = "i => i.decode().then(() => [i.naturalWidth, i.naturalHeight])"
+    assert page.locator(".face img").evaluate(size) == [240, 240]
+    page.locator("[type=file]").set_input_files(__file__)
+    page.get_by_role("alert").filter(has_text="didn't open as a photo").wait_for()
+    assert page.locator("[type=file]").input_value() == "", "the same file can be picked again"
+    photo.write_bytes(bytes(50 * 1024 * 1024 + 1))
+    page.locator("[type=file]").set_input_files(photo)
+    page.get_by_role("alert").filter(has_text="too big").wait_for()
+    tap(page, "Remove it")
+    page.locator(".face img").wait_for(state="detached")
+    tap(page, "Sign out")
+    see(page, "Couple Goals")
 
 
 def test_a_failed_save_says_so_and_keeps_what_was_typed(phones):
@@ -265,18 +454,52 @@ def test_a_failed_save_says_so_and_keeps_what_was_typed(phones):
     page.goto("/answer/health")
     page.context.set_offline(True)
     page.locator(".entry").fill("Run a 10k")
-    page.locator(".points.large button").nth(2).tap()
+    want(page, 3)
     tap(page, "Add it")
     page.get_by_role("alert").filter(has_text="didn't save").wait_for()
     assert page.locator(".entry").input_value() == "Run a 10k"
     page.context.set_offline(False)
     tap(page, "Add it")
-    page.locator(".answers b", has_text="Run a 10k").wait_for()
+    page.locator(".answers h3", has_text="Run a 10k").wait_for()
 
 
 def test_old_addresses_land_somewhere_useful(phones):
     page = phones[0]
     sign_up(page, "Alex")
-    for path in ("/answer/nope", "/swap/health", "/imin/99", "/goal/99", "/plan", "/settle"):
+    for path in (
+        "/answer/nope",
+        "/swap/health",
+        "/swap/yours",
+        "/year",
+        "/imin/99",
+        "/goal/99",
+        "/add/health",
+        "/plan",
+        "/settle",
+    ):
         page.goto(path)
         see(page, "20")
+
+
+def test_the_font_has_every_letter_people_need(alex, phones):
+    tones = ("", "\u0300", "\u0301", "\u0309", "\u0303", "\u0323")
+    letters = "".join(vowel + tone for vowel in "aăâeêioôơuưy" for tone in tones)
+    letters = unicodedata.normalize("NFC", letters) + "đ"
+    letters += "ąćęłńóśźżáčďéěíňřšťúůýžľĺŕäçğıöşüîșțēģīķļņūėįųőűæøåðþñàèëïœċġħ"
+    answer(alex, letters)
+    answer(alex, letters.upper())
+    page = phones[0]
+    sign_in(page, "alex", "alex-password")
+    see(page, "20")
+    page.goto("/answer/health")
+    page.locator(".answers").wait_for()
+    page.evaluate("document.fonts.ready")
+    chrome = page.context.new_cdp_session(page)
+    chrome.send("DOM.enable")
+    chrome.send("CSS.enable")
+    root = chrome.send("DOM.getDocument")["root"]["nodeId"]
+    written = chrome.send("DOM.querySelectorAll", {"nodeId": root, "selector": ".answers h3"})
+    assert len(written["nodeIds"]) == 2
+    for node in written["nodeIds"]:
+        used = chrome.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
+        assert [x["familyName"] for x in used] == ["Gabarito"]

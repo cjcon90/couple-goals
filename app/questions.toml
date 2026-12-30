@@ -7,28 +7,28 @@
 key = "health"
 title = "Health"
 text = "What do you want to do for your health?"
-nudge = "Anything you keep saying you'll start?"
+nudge = "More exercise, more sleep, that check-up you keep moving."
 who = "me"
 
 [[question]]
 key = "hobbies"
 title = "Hobbies"
 text = "What do you want more time for, or want to try?"
-nudge = "Being terrible at it is allowed."
+nudge = "An instrument, a sport, something with your hands."
 who = "me"
 
 [[question]]
 key = "learning"
 title = "Learning"
 text = "What do you want to learn, or get better at?"
-nudge = "A language, a skill, how to make one decent curry."
+nudge = "A language, a skill, how to cook something properly."
 who = "me"
 
 [[question]]
 key = "culture"
 title = "Culture"
 text = "What do you want to see, hear or read?"
-nudge = "Gigs, plays, books, films, that museum you keep walking past."
+nudge = "Gigs, plays, books, films, museums."
 who = "me"
 
 [[question]]
@@ -39,24 +39,24 @@ nudge = "Big trips, weekends, or somewhere an hour away."
 who = "together"
 
 [[question]]
-key = "home-money"
-title = "Home and money"
-text = "What should we sort out, fix or save for?"
-nudge = "Including the thing you've both stopped noticing."
+key = "home"
+title = "Home"
+text = "What should we fix, change or save for at home?"
+nudge = "A room to paint, a repair, a deposit."
 who = "together"
 
 [[question]]
-key = "us"
-title = "Us"
-text = "What should we do more often?"
-nudge = "Small things count."
+key = "social"
+title = "Social"
+text = "Who should we see more of?"
+nudge = "Friends, family, or just the two of us with the phones away."
 who = "together"
 
 [[question]]
 key = "personal"
 title = "Personal"
 text = "What would you be proudest of by December?"
-nudge = "Or what have you been putting off that would take one weekend?"
+nudge = "At work or outside it. A new job, a project, something you haven't told anyone about yet."
 who = "me"
 
 [[question]]

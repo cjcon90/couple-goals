@@ -8,14 +8,7 @@
 <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
 <link rel="preload" href="{{ url_for('static', filename='fonts/gabarito.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-<script type="importmap">
-{"imports": {
-  "preact": "{{ url_for('static', filename='vendor/preact.js') }}",
-  "preact/hooks": "{{ url_for('static', filename='vendor/hooks.js') }}",
-  "htm": "{{ url_for('static', filename='vendor/htm.js') }}"
-}}
-</script>
-<script type="application/json" id="state">{{ state | tojson }}</script>
+{% include "imports.html" %}<script type="application/json" id="state">{{ state | tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
 </head>
 <body class="is-{{ state.me.id }}">

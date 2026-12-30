@@ -1,6 +1,10 @@
 import { useState } from "preact/hooks";
-import { Act, byId, GoalForm, html, plural, Progress, Text, To } from "../bits.js";
+import { Act, byId, Card, GoalForm, html, Progress, Text, To, Wanted } from "../bits.js";
+import { Picture } from "../pictures.js";
+import { chime } from "../sound.js";
 import { nextPage, save, state } from "../state.js";
+
+let landing = null; // the answer that has just been added
 
 export function Answer({ target }) {
   const position = state.questions.findIndex((q) => q.key === target);
@@ -9,48 +13,57 @@ export function Answer({ target }) {
   const asked = new URLSearchParams(location.search);
   const editing = byId(answers, asked.get("edit"));
   const writing = !answers.length || editing || asked.has("add");
+  const last = state.questions.every((q) => q.key === target || state.answered.includes(q.key));
   const here = `/answer/${target}`;
+  const steps = state.questions.map((q) => [q.key, state.answered.includes(q.key)]);
 
-  const store = (goal) => save(here, { ...goal, id: editing?.id }, here);
+  const change = (goal) => save(here, { ...goal, id: editing.id }, here, "back");
+  const land = () => {
+    landing = state.answers.at(-1).id;
+    return here;
+  };
+  const add = async (goal) => {
+    if (!(await save(here, goal, land, null))) return;
+    chime(2);
+    document.querySelector(".landing")?.scrollIntoView({ block: "center" });
+  };
+  const store = editing ? change : add;
   const remove = () => save(`${here}/remove/${editing.id}`, {}, here, "back");
   const finish = () => save(`${here}/next`, {}, () => nextPage("answer"));
 
-  return html`<${Progress} title=${question.title} position=${position + 1} count=${state.questions.length} />
+  const Form = question.help ? HelpForm : GoalForm;
+  const first = editing ? { ...editing, points: editing.points_author } : { question: target, who: question.who };
+  const locks = last && state.they_answered && html`<p class="note">${state.other.name} has finished, so this locks your answers too.</p>`;
+
+  return html`<${Progress} title=${question.title} position=${position + 1} steps=${steps}>
+      <${To} href="/" back>All questions<//>
+    <//>
     <h2>${question.text}</h2>
-    ${!answers.length && html`<p class="nudge">${question.nudge}</p>`}
     ${writing
-      ? html`${question.help
-            ? html`<${HelpForm} first=${editing?.text ?? ""} button=${editing ? "Save" : "Add it"} onSave=${store} />`
-            : html`<${GoalForm} button=${editing ? "Save" : "Add it"} onSave=${store}
-                goal=${editing ? { ...editing, points: editing.points_author } : { who: question.who }} />`}
+      ? html`<p class="nudge">${question.nudge}</p>
+          <${Form} goal=${first} button=${editing ? "Save" : "Add it"} onSave=${store} />
           ${editing
             ? html`<${Act} class="plain" onAct=${remove}>Remove it<//>`
             : answers.length
               ? html`<${To} class="plain" href=${here} back>Never mind<//>`
-              : html`<${Act} class="plain" onAct=${finish}>Nothing for this one<//>`}`
-      : html`<ul class="answers">
-            ${answers.map((x) => html`<li key=${x.id}><${To} href="${here}?edit=${x.id}">
-              <b>${x.text}</b>
-              ${!question.help &&
-              html`<span class="chips"><span>${x.when}</span>
-                <span class=${x.who === "together" ? "bg-both" : ""}>${x.who === "together" ? "Together" : "Just me"}</span>
-                <span>${plural(x.points_author, "point")}</span></span>`}
-            <//></li>`)}
+              : html`${locks}<${Act} class="plain" onAct=${finish}>Nothing for this one<//>`}`
+      : html`<ul class="answers" onAnimationEnd=${() => (landing = null)}>
+            ${answers.map((x) => html`<li key=${x.id} class=${x.id === landing ? "landing" : ""}>
+              <${Card} goal=${x} href="${here}?edit=${x.id}">
+                ${!question.help &&
+                html`<small>${x.who === "together" ? "Together" : "Just me"}. ${x.when}.</small><${Wanted} goal=${x} />`}
+              <//>
+            </li>`)}
           </ul>
-          <${To} class="add" href="${here}?add">Add another<//>
-          ${position + 1 === state.questions.length &&
-          state.they_answered &&
-          html`<p class="note">${state.other.name} has finished, so this locks your answers too.</p>`}
-          <${Act} class="btn end" onAct=${finish}>${position + 1 === state.questions.length ? "Finish" : "Next"}<//>`}
-    ${position > 0 &&
-    !editing &&
-    html`<${To} class="plain" href="/answer/${state.questions[position - 1].key}" back>Back a question<//>`}`;
+          <${To} class="btn hollow" href="${here}?add">Add another<//>
+          ${locks}
+          <${Act} class="btn end" onAct=${finish}>${last ? "Finish" : "Next"}<//>`}`;
 }
-Answer.background = () => "bg-me";
 Answer.exists = (key) => state.questions.some((q) => q.key === key);
 
-function HelpForm({ first, onSave, button }) {
-  const [text, setText] = useState(first);
-  return html`<${Text} class="entry" aria-label="Your answer" value=${text} onText=${setText} />
-    <${Act} class="btn end" disabled=${!text.trim()} onAct=${() => onSave({ text })}>${button}<//>`;
+function HelpForm({ goal, onSave, button }) {
+  const [text, setText] = useState(goal.text ?? "");
+  return html`<${Text} class="entry" aria-label="Your answer" placeholder="Your answer" value=${text} onText=${setText} />
+    <${Picture} of=${goal.question} />
+    <${Act} class="btn add" disabled=${!text.trim()} onAct=${() => onSave({ text })}>${button}<//>`;
 }

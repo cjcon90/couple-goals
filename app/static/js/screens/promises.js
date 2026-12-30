@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Act, html, Pips, plural, Text } from "../bits.js";
+import { Act, calm, Hold, html, plural, Text, Who } from "../bits.js";
+import { Picture } from "../pictures.js";
+import { chime } from "../sound.js";
 import { save, state } from "../state.js";
 
 export function Promises() {
@@ -15,12 +17,20 @@ export function Promises() {
     const { [id]: had, ...rest } = promises;
     setPromises(had === undefined ? { ...promises, [id]: "" } : rest);
   };
+  const [made, setMade] = useState(false);
   const make = () => save("/promises", { promises }, "/");
+  const promise = async () => {
+    setMade(true);
+    navigator.vibrate?.(30);
+    chime(3);
+    if (!calm.matches) await new Promise((done) => setTimeout(done, 1100));
+    if (!(await make())) setMade(false);
+  };
 
   return html`<h2>${state.theirs.length ? `Which of ${name}'s goals will you help with?` : `${name} has no goals to help with`}</h2>
     <p class="nudge">${state.theirs.length
       ? "Pick up to three and say what you'll do."
-      : "Suspicious, but it makes this step quick."}</p>
+      : "So there's nothing to do here."}</p>
     ${state.help.length > 0 &&
     html`<div class="quote">
       <small>${state.questions.find((q) => q.help).text}</small>
@@ -28,19 +38,19 @@ export function Promises() {
     </div>`}
     ${state.theirs.map((x) => {
       const on = x.id in promises;
-      return html`<div class="option ${x.text.length > 24 ? "long" : ""}" key=${x.id}>
+      return html`<div class="box option" key=${x.id}>
         <button type="button" role="checkbox" aria-checked=${on} disabled=${full && !on} onClick=${() => toggle(x.id)}>
-          <i></i><b>${x.text}</b><${Pips} goal=${x} />
+          <i></i><${Picture} of=${x.question} shape="square" /><b>${x.text}</b>
         </button>
         ${on &&
-        html`<label class="promise bg-me"><small>I promise to</small>
+        html`<label class="promise ${made ? "bg-both" : ""}"><${Who} of=${state.me.id} /><span>I'll</span>
           <${PromiseText} value=${promises[x.id]} onText=${(text) => setPromises({ ...promises, [x.id]: text })} />
         </label>`}
       </div>`;
     })}
-    <${Act} class="btn end" disabled=${unfinished} onAct=${make}>
-      ${picked ? `Make ${plural(picked, "promise")}` : "Make no promises"}
-    <//>`;
+    ${picked
+      ? html`<${Hold} disabled=${unfinished || made} onAct=${promise}>Hold to make ${plural(picked, "promise")}<//>`
+      : html`<${Act} class="btn end" onAct=${make}>Make no promises<//>`}`;
 }
 
 function PromiseText(props) {
@@ -48,6 +58,5 @@ function PromiseText(props) {
   useEffect(() => {
     if (!props.value) box.current.focus();
   }, []);
-  return html`<${Text} boxRef=${box} ...${props} />`;
+  return html`<${Text} boxRef=${box} autocapitalize="none" ...${props} />`;
 }
-Promises.background = () => "bg-them";

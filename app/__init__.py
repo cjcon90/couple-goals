@@ -21,6 +21,8 @@ def create_app() -> Flask:
         SESSION_COOKIE_SECURE=config.SITE_URL.startswith("https://"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Otherwise a late reply, even the icon's, brings the cookie back after signing out.
+        SESSION_REFRESH_EACH_REQUEST=False,
     )
 
     @app.before_request

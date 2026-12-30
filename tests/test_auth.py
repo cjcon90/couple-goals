@@ -196,6 +196,7 @@ def test_an_empty_new_password_keeps_the_old_one(app, alex):
 
 
 def test_signing_out(alex):
+    assert "Set-Cookie" not in alex.get("/static/icon.svg").headers, "late replies undo signing out"
     assert alex.post("/signout").location == "/welcome"
     assert alex.get("/").location == "/welcome"
 

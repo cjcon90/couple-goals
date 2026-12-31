@@ -110,7 +110,9 @@ h1 + .stack { margin-top: 24px; }
 .outline .shade { display: none; }
 .tile { position: relative; overflow: hidden; background: var(--paper); height: 100%; }
 :is(.want, .tile, .track) .colour { clip-path: inset(calc(100% - var(--level)) 0 0 0); }
-:is(.tile, .track) .colour { transition: clip-path .5s cubic-bezier(.3, .7, .2, 1); }
+/* Moving --level, because tiles flicker in some browsers when clip-path itself is what moves. */
+@property --level { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+.tile, .track i { transition: --level .5s cubic-bezier(.3, .7, .2, 1); }
 :is(.want, .halves) { touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
 .want .colour { transition: clip-path .18s ease-out; }
 .handle { position: absolute; inset: auto 0 var(--level); border-top: 3px solid var(--ink); transition: bottom .18s ease-out; }

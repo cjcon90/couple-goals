@@ -209,6 +209,13 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     look(one, "empty question")
     add(one, "Run a 10k", 4, month="June")
     look(one, "answers")
+    tap(one, "All questions")
+    tap(one, "Hobbies")
+    one.locator(".track .here:nth-child(2)").wait_for()
+    health = one.locator(".track i").first.get_attribute("style")
+    assert health == "--level: 100%;", "a goal counts without pressing Next"
+    tap(one, "All questions")
+    tap(one, "Health")
     tap(one, "Add another")
     add(one, LONG, 2, often=(2, "week"))
     tap(one, "Next")

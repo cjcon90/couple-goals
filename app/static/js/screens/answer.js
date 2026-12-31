@@ -15,7 +15,8 @@ export function Answer({ target }) {
   const writing = !answers.length || editing || asked.has("add");
   const last = state.questions.every((q) => q.key === target || state.answered.includes(q.key));
   const here = `/answer/${target}`;
-  const steps = state.questions.map((q) => [q.key, state.answered.includes(q.key)]);
+  const started = (q) => state.answered.includes(q.key) || state.answers.some((x) => x.question === q.key);
+  const steps = state.questions.map((q) => [q.key, started(q)]);
 
   const change = (goal) => save(here, { ...goal, id: editing.id }, here, "back");
   const land = () => {

@@ -2,6 +2,7 @@
 #   key    never change it once there are answers
 #   who    what's picked to begin with: "me" or "together"
 #   help   true = not a goal. It's shown to the other person when they make promises.
+#   text   {name} is the other person's name, or "I" before they join and once they're the one reading it.
 
 [[question]]
 key = "health"
@@ -62,7 +63,7 @@ who = "me"
 [[question]]
 key = "each-other"
 title = "Each other"
-text = "What could I do that would make your year easier?"
+text = "What could {name} do that would make your year easier?"
 nudge = "Be specific. This is your chance."
 who = "me"
 help = true

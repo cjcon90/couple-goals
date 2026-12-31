@@ -29,6 +29,7 @@ def person(row) -> dict | None:
 def state() -> dict:
     """Everything this person may see right now. The app draws every screen from it."""
     plan = g.plan
+    helper = g.other["name"] if g.other and not plan.both_answered else "I"
     seen = {
         "year": auth.setting("year"),
         "me": person(g.person) | {"email": g.person["email"], "emails": bool(g.person["emails"])},
@@ -38,7 +39,7 @@ def state() -> dict:
         "max_promises": MAX_PROMISES,
         "max_photo": MAX_BYTES,
         "can_email": bool(config.SMTP_HOST),
-        "questions": [asdict(q) for q in QUESTIONS],
+        "questions": [asdict(q) | {"text": q.text.replace("{name}", helper)} for q in QUESTIONS],
         "answered": sorted(plan.answered(g.person["id"])),
         "they_answered": plan.they_answered,
         "answers": plan.answers(),

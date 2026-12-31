@@ -230,7 +230,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
     add(one, "Weekend away", 3, often=(6, "year"))
     tap(one, "Next")
     skip(one, "Personal")
-    see(one, "make your year easier")
+    see(one, "What could Sam do")
     one.locator(".entry").fill("Cook on Tuesdays. I'm wrecked on Tuesdays.")
     tap(one, "Add it")
     tap(one, "Finish")
@@ -297,6 +297,7 @@ def test_two_people_from_sign_up_to_the_plan(phones):
 
     tap(two, "Carry on")
     see(two, "Which of")
+    two.locator(".quote", has_text="What could I do").wait_for()
     look(two, "promises")
     tap(two, two.locator(".option b", has_text="Run a 10k"))
     two.locator(".promise textarea").fill("hold the towel and shout")
